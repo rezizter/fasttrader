@@ -8,7 +8,7 @@ FastTrader is a high-performance Go-based alternative to binary options and mult
 
 ```
 fasttrader/
-├── cmd/fasttrade/           # Main application entrypoint
+├── cmd/fasttrader/           # Main application entrypoint
 │   └── main.go
 ├── internal/
 │   ├── config/              # Configuration loader
@@ -116,7 +116,7 @@ EXIT;
 
 1. **Start the Go Application**:
    ```bash
-   go run cmd/fasttrade/main.go
+   go run cmd/fasttrader/main.go
    ```
 
 2. **Access the Trading Platform**:
