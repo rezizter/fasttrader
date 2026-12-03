@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FastTrade - Binary Options & Multi-Asset Platform</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        body { background: #12161f; color: #fff; }
+        .platform-container { padding: 20px; }
+        .chart-box { background: #1e2530; border-radius: 8px; padding: 15px; }
+        .trading-panel { background: #1e2530; border-radius: 8px; padding: 20px; height: 100%; }
+        .btn-call { background: #28a745; color: white; width: 100%; font-weight: bold; }
+        .btn-put { background: #dc3545; color: white; width: 100%; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container-fluid platform-container">
+    <div class="row mb-3">
+        <div class="col">
+            <h2>FastTrade Binary & Forex Platform</h2>
+        </div>
+        <div class="col text-end">
+            <span class="badge bg-success fs-5">Balance: R 10,000.00</span>
+        </div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col">
+            <div class="btn-group" role="group">
+                <button class="btn btn-outline-light btn-sm" onclick="setChartType('candlestick')">Candlestick</button>
+                <button class="btn btn-outline-light btn-sm" onclick="setChartType('line')">Line</button>
+                <button class="btn btn-outline-light btn-sm" onclick="setChartType('bar')">Bar</button>
+                <button class="btn btn-outline-light btn-sm" onclick="setChartType('heikin-ashi')">Heikin Ashi</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-9">
+            <div class="chart-box">
+                <div id="chart" style="width: 100%; height: 500px;"></div>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="trading-panel">
+                <h4>Binary Option Trade</h4>
+                <div class="mb-3">
+                    <label class="form-label">Investment Amount</label>
+                    <input type="number" class="form-control" id="amount" value="100">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Expiry Time</label>
+                    <select class="form-select" id="expiry">
+                        <option value="60">1 Minute</option>
+                        <option value="300">5 Minutes</option>
+                    </select>
+                </div>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-call" onclick="placeTrade('CALL')">CALL (Higher)</button>
+                    <button class="btn btn-put" onclick="placeTrade('PUT')">PUT (Lower)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chart = LightweightCharts.createChart(document.getElementById('chart'), { 
+        width: document.getElementById('chart').clientWidth, 
+        height: 500, 
+        layout: { background: { color: '#1e2530' }, textColor: '#fff' },
+        grid: { vertLines: { color: '#2a3447' }, horzLines: { color: '#2a3447' } }
+    });
+    let series = chart.addCandlestickSeries();
+    let rawData = [];
+
+    function setChartType(type) {
+        chart.removeSeries(series);
+        if (type === 'line') {
+            series = chart.addLineSeries();
+            series.setData(rawData.map(d => ({ time: d.time, value: d.close })));
+        } else if (type === 'bar') {
+            series = chart.addBarSeries();
+            series.setData(rawData);
+        } else if (type === 'heikin-ashi') {
+            series = chart.addCandlestickSeries();
+            series.setData(heikinAshi(rawData));
+        } else {
+            series = chart.addCandlestickSeries();
+            series.setData(rawData);
+        }
+    }
+
+    function heikinAshi(data) {
+        if (!data.length) return [];
+        let ha = [];
+        let prev = { open: data[0].open, close: data[0].close };
+        for (let i = 0; i < data.length; i++) {
+            let d = data[i];
+            let haClose = (d.open + d.high + d.low + d.close) / 4;
+            let haOpen = (prev.open + prev.close) / 2;
+            let haHigh = Math.max(d.high, haOpen, haClose);
+            let haLow = Math.min(d.low, haOpen, haClose);
+            ha.push({ time: d.time, open: haOpen, high: haHigh, low: haLow, close: haClose });
+            prev = { open: haOpen, close: haClose };
+        }
+        return ha;
+    }
+
+    function placeTrade(action) {
+        alert('Binary Option ' + action + ' placed for R' + document.getElementById('amount').value);
+    }
+
+    const socket = new WebSocket("ws://" + window.location.host + "/ws");
+    socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        const point = { time: data.time, open: data.open, high: data.high, low: data.low, close: data.close };
+        rawData.push(point);
+        series.update(point);
+    };
+</script>
+</body>
+</html>
