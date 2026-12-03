@@ -115,6 +115,34 @@ func (h *Handlers) GetAssetsAPI(c *gin.Context) {
 	c.JSON(http.StatusOK, assets)
 }
 
+func (h *Handlers) GetHistoryAPI(c *gin.Context) {
+	symbol := c.Query("symbol")
+	if symbol == "" {
+		symbol = "C:EURUSD"
+	}
+	// Return the current price state or recent history
+	pState, ok := hub.GlobalPriceStore.Get(symbol)
+	var points []hub.PriceState
+	if ok {
+		// Generate some historical interpolation based on current price
+		baseTime := pState.Time - 1800
+		for i := 0; i < 30; i++ {
+			t := baseTime + int64(i*60)
+			offset := float64(i-15) * 0.0001 * pState.Close
+			points = append(points, hub.PriceState{
+				Symbol: symbol,
+				Time:   t,
+				Open:   pState.Close + offset - 0.0002,
+				High:   pState.Close + offset + 0.0005,
+				Low:    pState.Close + offset - 0.0005,
+				Close:  pState.Close + offset,
+			})
+		}
+		points = append(points, pState)
+	}
+	c.JSON(http.StatusOK, points)
+}
+
 func (h *Handlers) PostTradeAPI(c *gin.Context) {
 	userIDStr, err := c.Cookie("user_id")
 	if err != nil {

@@ -64,6 +64,7 @@ func main() {
 	// API Endpoints
 	r.GET("/api/user", hd.GetUserAPI)
 	r.GET("/api/assets", hd.GetAssetsAPI)
+	r.GET("/api/history", hd.GetHistoryAPI)
 	r.POST("/api/trade", hd.PostTradeAPI)
 	r.GET("/api/trades", hd.GetTradesAPI)
 	r.GET("/api/admin/stats", hd.GetAdminStatsAPI)

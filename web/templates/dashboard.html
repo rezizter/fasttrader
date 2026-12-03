@@ -132,7 +132,21 @@
                 opt.innerText = a.name + ' (' + a.symbol + ')';
                 select.appendChild(opt);
             });
-            if (assets.length > 0) currentAsset = assets[0].symbol;
+            if (assets.length > 0) {
+                currentAsset = assets[0].symbol;
+                loadHistory(currentAsset);
+            }
+        }
+    }
+
+    async function loadHistory(symbol) {
+        const res = await fetch('/api/history?symbol=' + encodeURIComponent(symbol));
+        if (res.ok) {
+            const data = await res.json();
+            if (data) {
+                rawData = data.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close }));
+                series.setData(rawData);
+            }
         }
     }
 
@@ -166,6 +180,7 @@
         currentAsset = document.getElementById('asset-select').value;
         rawData = [];
         series.setData([]);
+        loadHistory(currentAsset);
     }
 
     function placeTrade(direction) {
