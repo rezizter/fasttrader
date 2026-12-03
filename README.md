@@ -39,6 +39,7 @@ Paste the following JSON structure:
 {
   "host": "127.0.0.1",
   "server_port": 8080,
+  "listen_address": "127.0.0.1:8080",
   "db_dsn": "root:password@tcp(127.0.0.1:3306)/fasttrader?parseTime=true",
   "polygon_key": "<YOUR POLYGON KEY>",
   "currency": "ZAR"

@@ -6,11 +6,12 @@ import (
 )
 
 type Config struct {
-	Host       string `json:"host"`
-	ServerPort int    `json:"server_port"`
-	DBDSN      string `json:"db_dsn"`
-	PolygonKey string `json:"polygon_key"`
-	Currency   string `json:"currency"`
+	Host          string `json:"host"`
+	ServerPort    int    `json:"server_port"`
+	ListenAddress string `json:"listen_address"`
+	DBDSN         string `json:"db_dsn"`
+	PolygonKey    string `json:"polygon_key"`
+	Currency      string `json:"currency"`
 }
 
 func LoadConfig(path string) (*Config, error) {

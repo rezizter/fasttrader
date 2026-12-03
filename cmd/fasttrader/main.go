@@ -55,7 +55,10 @@ func main() {
 		h.Register(conn)
 	})
 
-	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.ServerPort)
+	addr := cfg.ListenAddress
+	if addr == "" {
+		addr = fmt.Sprintf("%s:%d", cfg.Host, cfg.ServerPort)
+	}
 	log.Printf("Starting FastTrader server on %s", addr)
 	r.Run(addr)
 }
