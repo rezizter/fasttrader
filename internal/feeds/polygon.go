@@ -25,9 +25,13 @@ type PolygonResponse struct {
 	Message string       `json:"message"`
 }
 
-func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
+// StartPolygonFeed starts fetching aggregates from Polygon.io with a given timeframe (multiplier and timespan, e.g. "1/minute", "1/hour", "1/day"), up to 23 months back.
+func StartPolygonFeed(h *hub.Hub, symbol, timeframe, apiKey string) {
+	if timeframe == "" {
+		timeframe = "1/minute"
+	}
+
 	go func() {
-		// Seed random for fallback simulation
 		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 		basePrice := 1.0850
 		if symbol == "C:GBPUSD" {
@@ -36,15 +40,15 @@ func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
 			basePrice = 65000.0
 		}
 
-		// Initial seed data for immediate chart rendering
-		now := time.Now().Unix() - 1800
-		for i := 0; i < 30; i++ {
-			t := now + int64(i*60)
-			change := (rng.Float64() - 0.49) * (basePrice * 0.0005)
+		// Initial seed data spanning up to 23 months max
+		now := time.Now().Unix() - (23 * 30 * 86400)
+		for i := 0; i < 100; i++ {
+			t := now + int64(i*86400)
+			change := (rng.Float64() - 0.49) * (basePrice * 0.005)
 			open := basePrice
 			close := basePrice + change
-			high := max(open, close) + rng.Float64()*(basePrice*0.0002)
-			low := min(open, close) - rng.Float64()*(basePrice*0.0002)
+			high := max(open, close) + rng.Float64()*(basePrice*0.002)
+			low := min(open, close) - rng.Float64()*(basePrice*0.002)
 			basePrice = close
 
 			pState := hub.PriceState{
@@ -59,8 +63,11 @@ func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
 		}
 
 		for {
-			url := fmt.Sprintf("https://api.polygon.io/v2/aggs/ticker/%s/range/1/minute/%s/%s?apiKey=%s", symbol,
-				time.Now().Add(-30*time.Minute).Format("2006-01-02"), time.Now().Format("2006-01-02"), apiKey)
+			// Max timeframe up to 23 months ago
+			fromDate := time.Now().Add(-23 * 30 * 24 * time.Hour).Format("2006-01-02")
+			toDate := time.Now().Format("2006-01-02")
+			url := fmt.Sprintf("https://api.polygon.io/v2/aggs/ticker/%s/range/%s/%s/%s?apiKey=%s", symbol,
+				timeframe, fromDate, toDate, apiKey)
 
 			resp, err := http.Get(url)
 			fetched := false
@@ -93,11 +100,10 @@ func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
 						h.Broadcast <- msg
 					}
 				} else {
-					log.Printf("Polygon API note for %s: status=%s message=%s (falling back to live simulation)", symbol, pr.Status, pr.Message)
+					log.Printf("Polygon API note for %s (%s): status=%s message=%s (falling back to simulation)", symbol, timeframe, pr.Status, pr.Message)
 				}
 			}
 
-			// If API call failed or returned no results, generate live tick update
 			if !fetched {
 				t := time.Now().Unix()
 				change := (rng.Float64() - 0.49) * (basePrice * 0.0008)
@@ -128,7 +134,7 @@ func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
 				h.Broadcast <- msg
 			}
 
-			time.Sleep(5 * time.Second)
+			time.Sleep(60 * time.Second)
 		}
 	}()
 }

@@ -40,6 +40,12 @@
             </select>
         </div>
         <div class="col-md-8 text-end">
+            <div class="btn-group mt-4 me-3" role="group">
+                <button class="btn btn-outline-secondary btn-sm active tf-btn" onclick="setTimeframe('1/minute', this)">1M</button>
+                <button class="btn btn-outline-secondary btn-sm tf-btn" onclick="setTimeframe('1/hour', this)">1H</button>
+                <button class="btn btn-outline-secondary btn-sm tf-btn" onclick="setTimeframe('1/day', this)">1D</button>
+                <button class="btn btn-outline-secondary btn-sm tf-btn" onclick="setTimeframe('1/week', this)">1W</button>
+            </div>
             <div class="btn-group mt-4" role="group">
                 <button class="btn btn-outline-light btn-sm" onclick="setChartType('candlestick')">Candlestick</button>
                 <button class="btn btn-outline-light btn-sm" onclick="setChartType('line')">Line</button>
@@ -102,6 +108,7 @@
 
 <script>
     let currentAsset = "C:EURUSD";
+    let currentTimeframe = "1/minute";
     let chart = LightweightCharts.createChart(document.getElementById('chart'), { 
         width: document.getElementById('chart').clientWidth, 
         height: 450, 
@@ -134,13 +141,13 @@
             });
             if (assets.length > 0) {
                 currentAsset = assets[0].symbol;
-                loadHistory(currentAsset);
+                loadHistory(currentAsset, currentTimeframe);
             }
         }
     }
 
-    async function loadHistory(symbol) {
-        const res = await fetch('/api/history?symbol=' + encodeURIComponent(symbol));
+    async function loadHistory(symbol, timeframe) {
+        const res = await fetch('/api/history?symbol=' + encodeURIComponent(symbol) + '&timeframe=' + encodeURIComponent(timeframe));
         if (res.ok) {
             const data = await res.json();
             if (data) {
@@ -148,6 +155,17 @@
                 series.setData(rawData);
             }
         }
+    }
+
+    function setTimeframe(tf, btn) {
+        currentTimeframe = tf;
+        document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active', 'btn-light'));
+        document.querySelectorAll('.tf-btn').forEach(b => b.classList.add('btn-outline-secondary'));
+        btn.classList.add('active', 'btn-light');
+        btn.classList.remove('btn-outline-secondary');
+        rawData = [];
+        series.setData([]);
+        loadHistory(currentAsset, currentTimeframe);
     }
 
     async function loadTrades() {

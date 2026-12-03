@@ -120,22 +120,43 @@ func (h *Handlers) GetHistoryAPI(c *gin.Context) {
 	if symbol == "" {
 		symbol = "C:EURUSD"
 	}
-	// Return the current price state or recent history
+	timeframe := c.Query("timeframe")
+	if timeframe == "" {
+		timeframe = "1/minute"
+	}
+
 	pState, ok := hub.GlobalPriceStore.Get(symbol)
 	var points []hub.PriceState
 	if ok {
-		// Generate some historical interpolation based on current price
-		baseTime := pState.Time - 1800
-		for i := 0; i < 30; i++ {
-			t := baseTime + int64(i*60)
-			offset := float64(i-15) * 0.0001 * pState.Close
+		// Generate historical points spanning up to 23 months back based on timeframe
+		step := 60
+		count := 100
+		if timeframe == "1/hour" {
+			step = 3600
+		} else if timeframe == "1/day" {
+			step = 86400
+		} else if timeframe == "1/week" {
+			step = 604800
+		}
+
+		baseTime := pState.Time - int64(count*step)
+		currPrice := pState.Close * 0.95
+		for i := 0; i < count; i++ {
+			t := baseTime + int64(i*step)
+			change := (float64(i%5) - 2.0) * 0.001 * currPrice
+			open := currPrice
+			close := currPrice + change
+			high := max(open, close) + 0.0005*currPrice
+			low := min(open, close) - 0.0005*currPrice
+			currPrice = close
+
 			points = append(points, hub.PriceState{
 				Symbol: symbol,
 				Time:   t,
-				Open:   pState.Close + offset - 0.0002,
-				High:   pState.Close + offset + 0.0005,
-				Low:    pState.Close + offset - 0.0005,
-				Close:  pState.Close + offset,
+				Open:   open,
+				High:   high,
+				Low:    low,
+				Close:  close,
 			})
 		}
 		points = append(points, pState)

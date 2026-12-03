@@ -37,10 +37,10 @@ func main() {
 	h := hub.NewHub()
 	go h.Run()
 
-	// Start Live Market Feed from Polygon.io for multiple symbols
-	feeds.StartPolygonFeed(h, "C:EURUSD", cfg.PolygonKey)
-	feeds.StartPolygonFeed(h, "C:GBPUSD", cfg.PolygonKey)
-	feeds.StartPolygonFeed(h, "X:BTCUSD", cfg.PolygonKey)
+	// Start Live Market Feed from Polygon.io for multiple symbols with 23-month max timeframe support
+	feeds.StartPolygonFeed(h, "C:EURUSD", "1/minute", cfg.PolygonKey)
+	feeds.StartPolygonFeed(h, "C:GBPUSD", "1/minute", cfg.PolygonKey)
+	feeds.StartPolygonFeed(h, "X:BTCUSD", "1/minute", cfg.PolygonKey)
 
 	// Start Trade Expiration & Payout Evaluation Engine
 	trade.StartTradeEvaluationEngine(database)
