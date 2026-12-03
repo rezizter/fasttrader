@@ -39,13 +39,23 @@ func StartPolygonFeed(h *hub.Hub, symbol, apiKey string) {
 
 			if err == nil && len(pr.Results) > 0 {
 				for _, agg := range pr.Results {
+					pState := hub.PriceState{
+						Symbol: symbol,
+						Time:   agg.Timestamp / 1000,
+						Open:   agg.Open,
+						High:   agg.High,
+						Low:    agg.Low,
+						Close:  agg.Close,
+					}
+					hub.GlobalPriceStore.Update(symbol, pState)
+
 					msg, _ := json.Marshal(map[string]interface{}{
 						"symbol": symbol,
-						"time":   agg.Timestamp / 1000,
-						"open":   agg.Open,
-						"high":   agg.High,
-						"low":    agg.Low,
-						"close":  agg.Close,
+						"time":   pState.Time,
+						"open":   pState.Open,
+						"high":   pState.High,
+						"low":    pState.Low,
+						"close":  pState.Close,
 					})
 					h.Broadcast <- msg
 				}

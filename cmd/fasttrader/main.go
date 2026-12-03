@@ -10,7 +10,9 @@ import (
 	"github.com/rezizter/fasttrader/internal/config"
 	"github.com/rezizter/fasttrader/internal/db"
 	"github.com/rezizter/fasttrader/internal/feeds"
+	"github.com/rezizter/fasttrader/internal/handlers"
 	"github.com/rezizter/fasttrader/internal/hub"
+	"github.com/rezizter/fasttrader/internal/trade"
 )
 
 var upgrader = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }}
@@ -35,17 +37,38 @@ func main() {
 	h := hub.NewHub()
 	go h.Run()
 
-	// Start Live Market Feed from Polygon.io
+	// Start Live Market Feed from Polygon.io for multiple symbols
 	feeds.StartPolygonFeed(h, "C:EURUSD", cfg.PolygonKey)
+	feeds.StartPolygonFeed(h, "C:GBPUSD", cfg.PolygonKey)
+	feeds.StartPolygonFeed(h, "X:BTCUSD", cfg.PolygonKey)
 
-	// Setup Web Server
+	// Start Trade Expiration & Payout Evaluation Engine
+	trade.StartTradeEvaluationEngine(database)
+
+	// Setup Handlers & Web Server
+	hd := handlers.NewHandlers(database)
+
 	r := gin.Default()
 	r.LoadHTMLGlob("web/templates/*")
 
-	r.GET("/", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "index.html", nil)
-	})
+	// Frontend Views
+	r.GET("/", hd.GetIndex)
+	r.GET("/login", hd.GetLogin)
+	r.GET("/register", hd.GetRegister)
+	r.GET("/dashboard", hd.GetDashboard)
+	r.GET("/admin", hd.GetAdmin)
 
+	r.POST("/login", hd.PostLogin)
+	r.POST("/register", hd.PostRegister)
+
+	// API Endpoints
+	r.GET("/api/user", hd.GetUserAPI)
+	r.GET("/api/assets", hd.GetAssetsAPI)
+	r.POST("/api/trade", hd.PostTradeAPI)
+	r.GET("/api/trades", hd.GetTradesAPI)
+	r.GET("/api/admin/stats", hd.GetAdminStatsAPI)
+
+	// WebSocket Streaming endpoint
 	r.GET("/ws", func(c *gin.Context) {
 		conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 		if err != nil {

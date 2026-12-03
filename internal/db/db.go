@@ -18,5 +18,6 @@ func InitDB(dsn string) *sql.DB {
 	}
 
 	log.Println("Database connection established successfully")
+	InitTables(database)
 	return database
 }
